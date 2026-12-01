@@ -99,6 +99,23 @@ private fun DoodleScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         )
 
+        Row(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Button(
+                onClick = { marks.removeLastOrNull() },
+                enabled = marks.isNotEmpty(),
+                modifier = Modifier.padding(end = 8.dp)
+            ) {
+                Text("Undo")
+            }
+
+            Button(
+                onClick = { marks.clear() },
+                enabled = marks.isNotEmpty()
+            ) {
+                Text("Clear canvas")
+            }
+        }
+
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()

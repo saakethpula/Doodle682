@@ -19,6 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun DoodleScreen(modifier: Modifier = Modifier) {
+    val marks = remember { mutableStateListOf<List<Offset>>() }
     Column(modifier = modifier.fillMaxSize()) {
         Text(
             text = "Doodle",
@@ -48,7 +56,48 @@ private fun DoodleScreen(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .weight(1f)
                 .background(Color.White)
-        ) {}
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val points = mutableStateListOf(down.position)
+                        marks.add(points)
+                        down.consume()
+
+                        while (true) {
+                            val change = awaitPointerEvent().changes
+                                .firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+
+                            if (change.position != points.last()) {
+                                points.add(change.position)
+                            }
+                            change.consume()
+
+                            if (!change.pressed) break
+                        }
+                    }
+                }
+        ) {
+            val brushWidth = 8.dp.toPx()
+
+            for (points in marks) {
+                drawCircle(
+                    color = Color.Black,
+                    radius = brushWidth / 2,
+                    center = points.first()
+                )
+
+                for (index in 1 until points.size) {
+                    drawLine(
+                        color = Color.Black,
+                        start = points[index - 1],
+                        end = points[index],
+                        strokeWidth = brushWidth,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -26,6 +26,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,14 +50,53 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private class BrushStroke(val color: Color, val widthPx: Float, start: Offset) {
+    val points = mutableStateListOf(start)
+}
+
 @Composable
 private fun DoodleScreen(modifier: Modifier = Modifier) {
-    val marks = remember { mutableStateListOf<List<Offset>>() }
+    val marks = remember { mutableStateListOf<BrushStroke>() }
+    val palette = remember {
+        listOf("Black" to Color.Black, "Blue" to Color.Blue, "Red" to Color.Red)
+    }
+    var selectedColor by remember { mutableStateOf(Color.Black) }
+    var brushSize by remember { mutableFloatStateOf(8f) }
+
+    val currentColor by rememberUpdatedState(selectedColor)
+    val currentSize by rememberUpdatedState(brushSize)
     Column(modifier = modifier.fillMaxSize()) {
         Text(
             text = "Doodle",
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(16.dp)
+        )
+
+        Row(modifier = Modifier.padding(horizontal = 16.dp)) {
+            for ((name, color) in palette) {
+                Button(
+                    onClick = { selectedColor = color },
+                    modifier = Modifier.padding(end = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = color,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(if (selectedColor == color) "✓ $name" else name)
+                }
+            }
+        }
+
+        Text(
+            text = "Brush size: ${brushSize.toInt()} dp",
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+
+        Slider(
+            value = brushSize,
+            onValueChange = { brushSize = it },
+            valueRange = 2f..32f,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
         )
 
         Canvas(
@@ -59,8 +107,9 @@ private fun DoodleScreen(modifier: Modifier = Modifier) {
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
-                        val points = mutableStateListOf(down.position)
-                        marks.add(points)
+                        val stroke = BrushStroke(currentColor, currentSize.dp.toPx(), down.position)
+                        marks.add(stroke)
+                        val points = stroke.points
                         down.consume()
 
                         while (true) {
@@ -78,21 +127,21 @@ private fun DoodleScreen(modifier: Modifier = Modifier) {
                     }
                 }
         ) {
-            val brushWidth = 8.dp.toPx()
+            for (stroke in marks) {
+                val points = stroke.points
 
-            for (points in marks) {
                 drawCircle(
-                    color = Color.Black,
-                    radius = brushWidth / 2,
+                    color = stroke.color,
+                    radius = stroke.widthPx / 2,
                     center = points.first()
                 )
 
                 for (index in 1 until points.size) {
                     drawLine(
-                        color = Color.Black,
+                        color = stroke.color,
                         start = points[index - 1],
                         end = points[index],
-                        strokeWidth = brushWidth,
+                        strokeWidth = stroke.widthPx,
                         cap = StrokeCap.Round
                     )
                 }

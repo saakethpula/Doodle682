@@ -12,7 +12,7 @@ Doodle is a simple Android drawing app built with Kotlin and Jetpack Compose for
 ## How to use it
 
 - Tap the white canvas to place a dot or drag to draw a stroke.
-- Pick Black, Blue, or Red and use the slider to change the brush size. Each mark keeps the color and size selected when it began.
+- Pick Black, Blue, Red, etc., and use the slider to change the brush size. Each mark keeps the color and size selected when it began.
 - Use **Clear canvas** to erase all marks.
 - Use **Undo**, the bonus feature, to remove the most recent dot or stroke.
 
